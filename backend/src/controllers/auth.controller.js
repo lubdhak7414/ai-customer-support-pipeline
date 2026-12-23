@@ -17,7 +17,7 @@ const register = asyncHandler(async (req, res) => {
     throw new AppError("Validation failed", 400, errors.array());
   }
 
-  const { name, email, password, role } = req.body;
+  const { name, email, password } = req.body;
 
   const existing = await User.findOne({ email: email.toLowerCase() });
   if (existing) {
@@ -29,7 +29,7 @@ const register = asyncHandler(async (req, res) => {
     name,
     email: email.toLowerCase(),
     passwordHash,
-    role: role === "admin" ? "admin" : "user",
+    role: "user",
   });
 
   const token = buildToken(user._id, user.role);

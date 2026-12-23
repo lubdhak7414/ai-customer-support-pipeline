@@ -1,6 +1,7 @@
 import { Bot, Loader2, RefreshCcw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { listTicketsRequest, regenerateTicketAiRequest } from "../api/tickets";
+import { useAuth } from "../hooks/useAuth";
 
 const CATEGORY_OPTIONS = [
   "All",
@@ -17,6 +18,7 @@ const priorityStyles = {
 };
 
 export default function TicketDashboard({ refreshSeed = 0 }) {
+  const { user } = useAuth();
   const [tickets, setTickets] = useState([]);
   const [category, setCategory] = useState("All");
   const [priority, setPriority] = useState("All");
@@ -163,23 +165,25 @@ export default function TicketDashboard({ refreshSeed = 0 }) {
                 </p>
               </div>
 
-              <div className="mt-3 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => handleRegenerate(ticket._id)}
-                  disabled={Boolean(regenerating[ticket._id])}
-                  className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {regenerating[ticket._id] ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <RefreshCcw className="h-4 w-4" />
-                  )}
-                  {regenerating[ticket._id]
-                    ? "Regenerating..."
-                    : "Regenerate AI Reply"}
-                </button>
-              </div>
+              {user?.role === "admin" ? (
+                <div className="mt-3 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => handleRegenerate(ticket._id)}
+                    disabled={Boolean(regenerating[ticket._id])}
+                    className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {regenerating[ticket._id] ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <RefreshCcw className="h-4 w-4" />
+                    )}
+                    {regenerating[ticket._id]
+                      ? "Regenerating..."
+                      : "Regenerate AI Reply"}
+                  </button>
+                </div>
+              ) : null}
             </article>
           ))}
         </div>

@@ -138,7 +138,8 @@ Base URL: `http://localhost:5000/api`
 ### Auth
 
 - `POST /auth/register`
-  - body: `{ name, email, password, role? }`
+  - body: `{ name, email, password }`
+  - new accounts always get the `user` role
 - `POST /auth/login`
   - body: `{ email, password }`
 
@@ -193,6 +194,9 @@ Both endpoints return:
 
 - `npm run dev` - start with watch mode
 - `npm start` - start normally
+- `npm run make-admin -- someone@example.com` - give a registered account the admin role
+
+If an earlier version of this app was deployed, check the `users` collection for admin accounts you did not create.
 
 ### Frontend
 
