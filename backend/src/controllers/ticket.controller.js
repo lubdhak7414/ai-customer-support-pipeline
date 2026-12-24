@@ -57,7 +57,11 @@ const getTickets = asyncHandler(async (req, res) => {
     filters.createdBy = req.user._id;
   }
 
+  // Model output and internal error text are for admins only
+  const hidden = req.user.role === "admin" ? "" : "-aiMeta.raw -aiMeta.lastError";
+
   const tickets = await Ticket.find(filters)
+    .select(hidden)
     .populate("createdBy", "_id name email role")
     .sort({ createdAt: -1 });
 

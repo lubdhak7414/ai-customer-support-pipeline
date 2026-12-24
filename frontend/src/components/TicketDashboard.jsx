@@ -1,5 +1,5 @@
 import { Bot, Loader2, RefreshCcw } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { listTicketsRequest, regenerateTicketAiRequest } from "../api/tickets";
 import { useAuth } from "../hooks/useAuth";
 
@@ -24,6 +24,7 @@ export default function TicketDashboard({ refreshSeed = 0 }) {
   const [priority, setPriority] = useState("All");
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
   const [regenerating, setRegenerating] = useState({});
 
   const query = useMemo(() => {
@@ -37,16 +38,35 @@ export default function TicketDashboard({ refreshSeed = 0 }) {
     return next;
   }, [category, priority]);
 
-  const fetchTickets = async () => {
-    setIsLoading(true);
-    setError("");
+  const latestRequest = useRef(0);
+  const inFlight = useRef(false);
+  // Always the current filters, even when called from an older render
+  const queryRef = useRef(query);
+  queryRef.current = query;
+
+  // quiet: refresh in place, without the spinner or replacing the list on errors
+  const fetchTickets = async ({ quiet = false } = {}) => {
+    const request = ++latestRequest.current;
+    inFlight.current = true;
+    if (!quiet) {
+      setIsLoading(true);
+      setError("");
+    }
     try {
-      const response = await listTicketsRequest(query);
+      const response = await listTicketsRequest(queryRef.current);
+      // A later request has been sent, so this reply may be out of date
+      if (request !== latestRequest.current) return;
       setTickets(response.data || []);
-    } catch (apiError) {
-      setError(apiError?.response?.data?.message || "Failed to load tickets");
-    } finally {
+      setError("");
       setIsLoading(false);
+      inFlight.current = false;
+    } catch (apiError) {
+      if (request !== latestRequest.current) return;
+      if (!quiet) {
+        setError(apiError?.response?.data?.message || "Failed to load tickets");
+      }
+      setIsLoading(false);
+      inFlight.current = false;
     }
   };
 
@@ -54,14 +74,29 @@ export default function TicketDashboard({ refreshSeed = 0 }) {
     fetchTickets();
   }, [refreshSeed, category, priority]);
 
+  const isWorking = tickets.some((ticket) =>
+    ["pending", "processing"].includes(ticket.aiStatus),
+  );
+
+  // Check again until every ticket has its result
+  useEffect(() => {
+    if (!isWorking) return undefined;
+    // Skip a turn while a reply is outstanding, so a slow one is not thrown away
+    const timer = setInterval(() => {
+      if (!inFlight.current) fetchTickets({ quiet: true });
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [isWorking]);
+
   const handleRegenerate = async (ticketId) => {
     setRegenerating((prev) => ({ ...prev, [ticketId]: true }));
+    setActionError("");
 
     try {
       await regenerateTicketAiRequest(ticketId);
-      await fetchTickets();
+      await fetchTickets({ quiet: true });
     } catch (apiError) {
-      setError(
+      setActionError(
         apiError?.response?.data?.message || "Failed to regenerate AI reply",
       );
     } finally {
@@ -115,6 +150,12 @@ export default function TicketDashboard({ refreshSeed = 0 }) {
       {!isLoading && error ? (
         <p className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">
           {error}
+        </p>
+      ) : null}
+
+      {actionError ? (
+        <p className="mb-3 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">
+          {actionError}
         </p>
       ) : null}
 

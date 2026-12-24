@@ -5,7 +5,9 @@ const notFoundHandler = (req, res, next) => {
 };
 
 const errorHandler = (err, req, res, _next) => {
-  const statusCode = err.statusCode || 500;
+  // 11000: two sign-ups with one email arrived together
+  const duplicate = err.code === 11000;
+  const statusCode = duplicate ? 409 : err.statusCode || 500;
 
   if (statusCode >= 500) {
     console.error("Unhandled server error", err);
@@ -13,7 +15,9 @@ const errorHandler = (err, req, res, _next) => {
 
   res.status(statusCode).json({
     success: false,
-    message: err.message || "Internal Server Error",
+    message: duplicate
+      ? "Email already in use"
+      : (statusCode < 500 && err.message) || "Internal Server Error",
     details: err.details || null,
   });
 };

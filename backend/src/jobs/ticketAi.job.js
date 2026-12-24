@@ -1,41 +1,62 @@
+const { randomUUID } = require("crypto");
 const Ticket = require("../models/Ticket");
 const { analyzeTicketWithAi } = require("../services/ai.service");
 
 const runTicketAiPipeline = async (ticketId) => {
-  const ticket = await Ticket.findById(ticketId);
+  const runId = randomUUID();
+  const ticket = await Ticket.findByIdAndUpdate(
+    ticketId,
+    {
+      aiStatus: "processing",
+      "aiMeta.runId": runId,
+      "aiMeta.lastError": "",
+    },
+    { returnDocument: "after" },
+  );
   if (!ticket) {
     return;
   }
 
-  ticket.aiStatus = "processing";
-  ticket.aiMeta.lastError = "";
-  await ticket.save();
-
+  let update;
   try {
     const aiResult = await analyzeTicketWithAi({
       title: ticket.title,
       description: ticket.description,
     });
 
-    ticket.category = aiResult.category;
-    ticket.sentiment = aiResult.sentiment;
-    ticket.priority = aiResult.priority;
-    ticket.suggestedReply = aiResult.suggestedReply;
-    ticket.aiStatus = "completed";
-    ticket.aiMeta.model = aiResult.model;
-    ticket.aiMeta.processedAt = new Date();
-    ticket.aiMeta.raw = aiResult.raw;
-    ticket.aiMeta.lastError = "";
-
-    await ticket.save();
+    update = {
+      category: aiResult.category,
+      sentiment: aiResult.sentiment,
+      priority: aiResult.priority,
+      suggestedReply: aiResult.suggestedReply,
+      aiStatus: "completed",
+      "aiMeta.model": aiResult.model,
+      "aiMeta.processedAt": new Date(),
+      "aiMeta.raw": aiResult.raw,
+    };
   } catch (error) {
-    ticket.aiStatus = "failed";
-    ticket.aiMeta.processedAt = new Date();
-    ticket.aiMeta.lastError = error.message;
-    await ticket.save();
+    update = {
+      aiStatus: "failed",
+      "aiMeta.processedAt": new Date(),
+      "aiMeta.lastError": error.message,
+    };
   }
+
+  // A newer run has taken over if the id changed, so this result is dropped
+  await Ticket.updateOne({ _id: ticketId, "aiMeta.runId": runId }, update);
 };
+
+// Jobs live in this process, so any left unfinished at startup will never end
+const failInterruptedJobs = () =>
+  Ticket.updateMany(
+    { aiStatus: { $in: ["pending", "processing"] } },
+    {
+      aiStatus: "failed",
+      "aiMeta.lastError": "Interrupted by a server restart",
+    },
+  );
 
 module.exports = {
   runTicketAiPipeline,
+  failInterruptedJobs,
 };

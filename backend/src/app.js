@@ -12,6 +12,11 @@ const {
 
 const app = express();
 
+// Behind a reverse proxy, set TRUST_PROXY (e.g. 1) so each visitor gets their own limit
+if (env.trustProxy) {
+  app.set("trust proxy", /^\d+$/.test(env.trustProxy) ? Number(env.trustProxy) : env.trustProxy);
+}
+
 app.use(helmet());
 app.use(
   cors({
