@@ -12,7 +12,12 @@ const protect = asyncHandler(async (req, _res, next) => {
   }
 
   const token = header.split(" ")[1];
-  const decoded = jwt.verify(token, env.jwtSecret);
+  let decoded;
+  try {
+    decoded = jwt.verify(token, env.jwtSecret);
+  } catch {
+    throw new AppError("Invalid or expired token", 401);
+  }
 
   const user = await User.findById(decoded.sub).select("_id name email role");
   if (!user) {

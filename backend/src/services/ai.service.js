@@ -22,7 +22,7 @@ Rules:
 
 const CATEGORY_VALUES = ["Billing", "Technical Support", "General Inquiry"];
 const SENTIMENT_VALUES = ["Angry", "Neutral", "Happy"];
-const PRIORITY_VALUES = ["High", "Medium", "Low"];
+const PRIORITY_BY_SENTIMENT = { Angry: "High", Neutral: "Medium", Happy: "Low" };
 
 const normalizeAiOutput = (payload) => {
   const normalized = {
@@ -32,14 +32,13 @@ const normalizeAiOutput = (payload) => {
     sentiment: SENTIMENT_VALUES.includes(payload.sentiment)
       ? payload.sentiment
       : "Neutral",
-    priority: PRIORITY_VALUES.includes(payload.priority)
-      ? payload.priority
-      : "Medium",
     suggestedReply:
       typeof payload.suggestedReply === "string"
         ? payload.suggestedReply.trim()
         : "",
   };
+
+  normalized.priority = PRIORITY_BY_SENTIMENT[normalized.sentiment];
 
   if (!normalized.suggestedReply) {
     normalized.suggestedReply =

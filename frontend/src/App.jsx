@@ -12,7 +12,6 @@ function AuthPanel() {
     name: "",
     email: "",
     password: "",
-    role: "user",
   });
 
   const submitLabel = useMemo(() => {
@@ -40,7 +39,6 @@ function AuthPanel() {
           name: form.name.trim(),
           email: form.email.trim(),
           password: form.password,
-          role: form.role,
         });
       }
     } catch (apiError) {
@@ -109,18 +107,6 @@ function AuthPanel() {
             placeholder="Password"
             className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
           />
-
-          {mode === "register" ? (
-            <select
-              name="role"
-              value={form.role}
-              onChange={handleChange}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-            >
-              <option value="user">User</option>
-              <option value="admin">Admin</option>
-            </select>
-          ) : null}
 
           {error ? <p className="text-sm text-rose-600">{error}</p> : null}
 

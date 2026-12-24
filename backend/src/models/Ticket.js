@@ -54,6 +54,7 @@ const ticketSchema = new mongoose.Schema(
       model: { type: String, default: "" },
       processedAt: { type: Date, default: null },
       lastError: { type: String, default: "" },
+      runId: { type: String, default: "" },
       raw: { type: mongoose.Schema.Types.Mixed, default: null },
     },
   },

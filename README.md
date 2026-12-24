@@ -35,7 +35,6 @@ This repository is split into:
 - React 18 + Vite
 - Axios
 - Tailwind CSS
-- React Router DOM
 
 ## Project structure
 
@@ -60,7 +59,7 @@ frontend/
 
 ## Prerequisites
 
-- Node.js 18+
+- Node.js 20.19+
 - npm 9+
 - MongoDB instance (local or hosted)
 - Ollama running locally (default `http://127.0.0.1:11434`)
@@ -87,7 +86,9 @@ OLLAMA_MODEL=llama3.2:3b
 Required:
 
 - `MONGODB_URI`
-- `JWT_SECRET`
+- `JWT_SECRET`: at least 32 random characters. The server will not start with a placeholder. Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
+
+Behind a reverse proxy, also set `TRUST_PROXY=1`.
 
 ### Frontend (`frontend/.env`)
 
@@ -138,7 +139,8 @@ Base URL: `http://localhost:5000/api`
 ### Auth
 
 - `POST /auth/register`
-  - body: `{ name, email, password, role? }`
+  - body: `{ name, email, password }`
+  - new accounts always get the `user` role
 - `POST /auth/login`
   - body: `{ email, password }`
 
@@ -193,6 +195,9 @@ Both endpoints return:
 
 - `npm run dev` - start with watch mode
 - `npm start` - start normally
+- `npm run make-admin -- someone@example.com` - give a registered account the admin role
+
+If an earlier version of this app was deployed, check the `users` collection for admin accounts you did not create.
 
 ### Frontend
 

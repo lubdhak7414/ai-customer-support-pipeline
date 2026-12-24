@@ -9,6 +9,9 @@ const { protect, requireRole } = require("../middleware/auth.middleware");
 
 const router = express.Router();
 
+// Checks the whole value, so arrays are refused rather than checked item by item
+const isText = (value) => typeof value === "string";
+
 router.use(protect);
 
 router.get(
@@ -16,9 +19,11 @@ router.get(
   [
     query("category")
       .optional()
+      .custom(isText)
+      .bail()
       .isIn(["Billing", "Technical Support", "General Inquiry"]),
-    query("sentiment").optional().isIn(["Angry", "Neutral", "Happy"]),
-    query("priority").optional().isIn(["High", "Medium", "Low"]),
+    query("sentiment").optional().custom(isText).bail().isIn(["Angry", "Neutral", "Happy"]),
+    query("priority").optional().custom(isText).bail().isIn(["High", "Medium", "Low"]),
   ],
   getTickets,
 );
@@ -26,8 +31,8 @@ router.get(
 router.post(
   "/",
   [
-    body("title").trim().isLength({ min: 5, max: 160 }),
-    body("description").trim().isLength({ min: 10, max: 5000 }),
+    body("title").custom(isText).bail().trim().isLength({ min: 5, max: 160 }),
+    body("description").custom(isText).bail().trim().isLength({ min: 10, max: 5000 }),
   ],
   createTicket,
 );
